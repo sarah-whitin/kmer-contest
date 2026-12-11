@@ -1,6 +1,7 @@
 import multiprocessing as mp
 import numpy as np # https://www.geeksforgeeks.org/python/python-lists-vs-numpy-arrays/
 import math
+import sys
 
 # this class is from https://pymotw.com/2/multiprocessing/mapreduce.html
 class SimpleMapReduce(object):
@@ -72,20 +73,26 @@ def baseCount(text: str, k: int) -> dict[str, int]:
 def splitString(text: str, k: int, n: int) -> list[str]:
   
   len = text.__len__()
-  substrings = np.empty((math.ceil(len/n)), dtype=f'U{(2*k-1)}') # but need to round up len/n
+  if len <= k:
+    sys.exit("k-mer size is smaller than genome")
+  size = math.floor(len/n)
+  extraSet = (len-n*size) >= k # dont actually know if there is ever a case of an extra set
+  if extraSet:
+    substrings = np.empty((math.ceil(len/size)), dtype=f'U{(size+k-1)}') # but need to round up len/n, also had to google the f-string thing
+  else: 
+    substrings = np.empty((math.floor(len/size)), dtype=f'U{(size+k-1)}')
   print(f"intialized {len} as len. and {substrings} as substrings")
   # using numpy array instead of python list for less overhead & memory fragmentation
   i = 0 
   c = 0
-  while i < len:
-    substrings[c] = text[i:(i+k+1)]# wanna go from i to i+k+1
-    print(f"{text[i:(i+k+1)]}")
-    print(f"updated susstrings to {substrings}")
+  while i+size <= len:
+    substrings[c] = text[i:(i+(size)+(k-1))]# wanna go from i to i+k+1
+    print(f"updated susstrings to {substrings} with {text[i:((size)+(k-1))]} ")
     c = c + 1
-    print(f"updated c to {c}")
-    i = i + k# go to next 
-    print(f"updated i to {i}")
-  substrings[c] = text[i:len]#then do whatever is left over
+    i = i + size# go to next 
+    print(f"updated c to {c},  i to {i}")
+  if extraSet:
+    substrings[c] = text[i:len-1]#then do whatever is left over
 
   return substrings
   
@@ -108,6 +115,6 @@ def count_kmers(text: str, k: int) -> dict[str, int]:
 
 
 if __name__ == "__main__":
-  text = "GCGCGATCGCGCGATCA"
+  text = "GCGC"
   k = 3
   print(count_kmers(text, k))

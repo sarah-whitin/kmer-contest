@@ -1,5 +1,7 @@
 import multiprocessing as mp
- 
+import numpy as np # https://www.geeksforgeeks.org/python/python-lists-vs-numpy-arrays/
+import math
+
 # this class is from https://pymotw.com/2/multiprocessing/mapreduce.html
 class SimpleMapReduce(object):
     
@@ -67,6 +69,28 @@ def baseCount(text: str, k: int) -> dict[str, int]:
     
     return freqDic
 
+def splitString(text: str, k: int, n: int) -> list[str]:
+  
+  len = text.__len__()
+  substrings = np.empty((math.ceil(len/n)), dtype=f'U{(2*k-1)}') # but need to round up len/n
+  print(f"intialized {len} as len. and {substrings} as substrings")
+  # using numpy array instead of python list for less overhead & memory fragmentation
+  i = 0 
+  c = 0
+  while i < len:
+    substrings[c] = text[i:(i+k+1)]# wanna go from i to i+k+1
+    print(f"{text[i:(i+k+1)]}")
+    print(f"updated susstrings to {substrings}")
+    c = c + 1
+    print(f"updated c to {c}")
+    i = i + k# go to next 
+    print(f"updated i to {i}")
+  substrings[c] = text[i:len]#then do whatever is left over
+
+  return substrings
+  
+
+
 def count_kmers(text: str, k: int) -> dict[str, int]:
     """Count overlapping, case-sensitive k-mers in uppercase DNA text.
 
@@ -74,27 +98,16 @@ def count_kmers(text: str, k: int) -> dict[str, int]:
     dictionary if k exceeds len(text). The CLI guarantees k >= 1 and A/C/G/T input.
     Reverse complements are counted separately.
     """
-    # d = 5 # number of divisions
-
+    d = 3 # number of divisions
+    inputArray = splitString(text=text, k=k, n=d)
+    return inputArray
     # # split text into d divisions with aditional k-1 nucs
 
     # with mp.Pool(d) as p:
-    #     pass
-
-    import operator
-    # import glob
-
-    # input_files = glob.glob('*.rst')
-    
-    mapper = SimpleMapReduce(text, baseCount)
-    word_counts = mapper(text)
-    word_counts.sort(key=operator.itemgetter(1))
-    word_counts.reverse()
-    
-    print '\nTOP 20 WORDS BY FREQUENCY\n'
-    top20 = word_counts[:20]
-    longest = max(len(word) for word, count in top20)
-    for word, count in top20:
-        print '%-*s: %5s' % (longest+1, word, count)
+    #   print(p.map(baseCount, listOfInputs))
 
 
+if __name__ == "__main__":
+  text = "GCGCGATCGCGCGATCA"
+  k = 3
+  print(count_kmers(text, k))

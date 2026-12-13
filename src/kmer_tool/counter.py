@@ -1,7 +1,7 @@
 import multiprocessing as mp
 import numpy as np # https://www.geeksforgeeks.org/python/python-lists-vs-numpy-arrays/
 import math
-import sys
+import sys # I know all these imports make this bulkier
 
 # this class is from https://pymotw.com/2/multiprocessing/mapreduce.html
 class SimpleMapReduce(object):
@@ -55,66 +55,67 @@ class SimpleMapReduce(object):
         return reduced_values
     
 def baseCount(text: str, k: int) -> dict[str, int]:
-    """Stolen from Cass
-    """
-    freqDic = {}
+  """Stolen from Cass
+  """
+  freqDic = {}
 
-    # for every k-mer in the text, add to its count in the dictionary
-    for i in range(len(text) - k + 1):
-        pattern = text[i:i+k]
+  # for every k-mer in the text, add to its count in the dictionary
+  for i in range(len(text) - k + 1):
+      pattern = text[i:i+k]
 
-        if pattern not in freqDic:
-            freqDic[pattern] = 1
-        else:
-            freqDic[pattern] += 1
+      if pattern not in freqDic:
+        freqDic[pattern] = 1
+      else:
+        freqDic[pattern] += 1
     
-    return freqDic
+  print(f"using division {text} we get \n{freqDic}")
 
-def splitString(text: str, k: int, n: int) -> list[str]:
-  
+  return freqDic
+
+def splitString(text: str, k: int, n: int) -> np.array:
+  """
+  This splits the genomes into substring, which eventually will have their k-mers counted for
+  This should run in O(n), where n is the number of divisions
+  """
   len = text.__len__()
-  if len <= k:
-    sys.exit("k-mer size is smaller than genome")
   size = math.floor(len/n)
+  if size < k: 
+    sys.exit("Substring size smaller than k. Try changing number of Divisons")
   extraSet = (len-n*size) >= k # dont actually know if there is ever a case of an extra set
-  if extraSet:
+  if extraSet:# if weird amount left over after dividing substring (basically modular arithmetic)
     substrings = np.empty((math.ceil(len/size)), dtype=f'U{(size+k-1)}') # but need to round up len/n, also had to google the f-string thing
-  else: 
+  else:   # using numpy array instead of python list for less overhead & memory fragmentation
     substrings = np.empty((math.floor(len/size)), dtype=f'U{(size+k-1)}')
-  print(f"intialized {len} as len. and {substrings} as substrings")
-  # using numpy array instead of python list for less overhead & memory fragmentation
-  i = 0 
-  c = 0
+  
+  i, c = 0, 0
   while i+size <= len:
-    substrings[c] = text[i:(i+(size)+(k-1))]# wanna go from i to i+k+1
-    print(f"updated susstrings to {substrings} with {text[i:((size)+(k-1))]} ")
-    c = c + 1
-    i = i + size# go to next 
-    print(f"updated c to {c},  i to {i}")
+    substrings[c] = text[i:(i+(size)+(k-1))]# grab substring as the divison plus k-1 (to account for remaining k-mers)
+    c, i = c + 1, i + size # go to next
   if extraSet:
     substrings[c] = text[i:len-1]#then do whatever is left over
 
+  print(f"division is {substrings}")
   return substrings
   
-
-
 def count_kmers(text: str, k: int) -> dict[str, int]:
-    """Count overlapping, case-sensitive k-mers in uppercase DNA text.
+  """Count overlapping, case-sensitive k-mers in uppercase DNA text.
 
-    Return only observed k-mers with positive integer counts. Return an empty
-    dictionary if k exceeds len(text). The CLI guarantees k >= 1 and A/C/G/T input.
-    Reverse complements are counted separately.
-    """
-    d = 3 # number of divisions
-    inputArray = splitString(text=text, k=k, n=d)
-    return inputArray
-    # # split text into d divisions with aditional k-1 nucs
+  Return only observed k-mers with positive integer counts. Return an empty
+  dictionary if k exceeds len(text). The CLI guarantees k >= 1 and A/C/G/T input.
+  Reverse complements are counted separately.
+  """
+  d = 3 # number of divisions
+  inputArray = splitString(text=text, k=k, n=d)
+  # # split text into d divisions with aditional k-1 nucs
 
-    # with mp.Pool(d) as p:
-    #   print(p.map(baseCount, listOfInputs))
+  with mp.Pool(d) as p:
+    p.map_async(baseCount(text, k), inputArray)
 
 
 if __name__ == "__main__":
-  text = "GCGC"
+  text = "GCGCGATCGCGCGATCA"
   k = 3
+  print(f"correct answer is \n{baseCount(text, k)}")
+  print()
   print(count_kmers(text, k))
+  # test when text length = 4

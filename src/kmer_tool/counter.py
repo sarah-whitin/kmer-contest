@@ -1,6 +1,5 @@
 import multiprocessing as mp
 import numpy as np # https://www.geeksforgeeks.org/python/python-lists-vs-numpy-arrays/
-import pandas as pd
 import math # imports = bulkier
 
 class Counter: 
@@ -77,7 +76,7 @@ def count_kmers(text: str, k:int) -> dict[str, int]:
   with mp.Pool(processes=d) as p: # hopefully there is enough cpus lmao
     results = list(p.map(counter.baseCount, inputArray))
 
-  return counter.join(results) # this is where pandas comes so in handy idk the theoretical runtime of this tho
+  return counter.join(results) 
 
 
 # if __name__ == "__main__":

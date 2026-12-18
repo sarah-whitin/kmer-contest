@@ -1,8 +1,9 @@
-"""Standard interface. You will likely need to tweak this to develop your final application"""
 import argparse
+from collections import Counter
+import gzip
 import json
 from pathlib import Path
-import gzip
+import sys
 
 from .counter import count_kmers
 
@@ -15,33 +16,27 @@ def main():
     if args.k < 1:
         parser.error("k must be positive")
 
-    counts = {} # if you are using direct addressing, you'll want to change this to a list
-    # Read fastq
+    counts = Counter()
+    valid_bases = set("ACGTN")
+
     with gzip.open(args.input, "rt") as handle:
-        # Read first line
         header = handle.readline().strip()
 
-        # While there is more data to process
         while header:
-            # first line is sequence, which we need
             seq = handle.readline().strip()
-            # then skip a plus sign
-            handle.readline()
-            # then skip the scores
-            handle.readline()
+            handle.readline()  # skip '+'
+            handle.readline()  # skip quality scores
 
-            if set(seq) - set("ACGTN"):
-                exit("input must contain uppercase A/C/G/T, N, and whitespace only")
+            if set(seq) - valid_bases:
+                sys.exit("input must contain uppercase A/C/G/T, N, and whitespace only")
 
-            print(f"ID: {header[1:]} | Length: {len(seq)}")
+            for segment in seq.split("N"):
+                if len(segment) >= args.k:
+                    counts.update(count_kmers(segment, args.k))
 
-            counts += count_kmers(seq, args.k)
-
-            # read the next line
             header = handle.readline().strip()
 
-    # You probably don't want to print them! Think about what we want to do with these counts.
-    print(counts)
+    print(json.dumps(dict(sorted(counts.items())), indent=2))
 
 
 if __name__ == "__main__":
